@@ -18,7 +18,7 @@ class SyncBooksJob implements ShouldQueue
 
     public function handle(OpenLibraryService $service): void
     {
-        $startedAt = now();
+        $startedAt = now()->startOfSecond();
 
         $log = SyncLog::create([
             'started_at' => $startedAt,
@@ -38,25 +38,31 @@ class SyncBooksJob implements ShouldQueue
                     continue;
                 }
 
-                $book = Book::updateOrCreate(
+                $data = [
+                    'title' => mb_substr($item['title'], 0, 255),
+                    'author_name' => isset($item['author_name'])
+                        ? mb_substr(implode(', ', $item['author_name']), 0, 255)
+                        : null,
+                    'first_publish_year' => $item['first_publish_year'] ?? null,
+                    'synced_at' => $startedAt,
+                ];
+
+                $book = Book::firstOrCreate(
                     ['external_id' => $item['key']],
-                    [
-                        'title' => mb_substr($item['title'], 0, 255),
-
-                        'author_name' => isset($item['author_name'])
-                            ? mb_substr(implode(', ', $item['author_name']), 0, 255)
-                            : null,
-
-                        'first_publish_year' => $item['first_publish_year'] ?? null,
-                        'synced_at' => $startedAt,
-                    ]
+                    $data
                 );
 
                 if ($book->wasRecentlyCreated) {
-                    $inserted++;
-                } elseif ($book->wasChanged()) {
-                    $updated++;
+                     $inserted++;
+                    continue;
                 }
+
+                $updated += Book::whereKey($book->id)
+                    ->where(function ($query) use ($startedAt) {
+                        $query->whereNull('synced_at')
+                            ->orWhere('synced_at', '<', $startedAt);
+                    })
+                    ->update($data);
             }
         } catch (\Throwable $e) {
             $error = $e->getMessage();
