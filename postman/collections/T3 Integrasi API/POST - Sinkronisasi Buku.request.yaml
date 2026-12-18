@@ -1,0 +1,10 @@
+$kind: http-request
+url: http://127.0.0.1:8000/api/books/sync
+method: POST
+body:
+  type: json
+  content: |-
+    {
+        "q": "laravel"
+    }
+order: 7000

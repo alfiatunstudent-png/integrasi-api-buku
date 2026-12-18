@@ -1,0 +1,12 @@
+$kind: http-request
+url: http://127.0.0.1:8000/api/books
+method: POST
+body:
+  type: json
+  content: |-
+    {
+        "title": "Belajar Laravel",
+        "author_name": "Penulis Contoh",
+        "first_publish_year": 2024
+    }
+order: 2000

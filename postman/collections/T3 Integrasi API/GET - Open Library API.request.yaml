@@ -1,0 +1,6 @@
+$kind: http-request
+url: https://openlibrary.org/search.json?q=laravel
+method: GET
+queryParams:
+  q: laravel
+order: 6000
